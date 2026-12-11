@@ -1,10 +1,14 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ZodError } from "zod"
 
 import { DEFAULT_PROMPT } from "../src/ai"
 import { DEFAULT_EXCLUDE_PATHS, DEFAULT_MODEL, resolveConfig } from "../src/config"
 
 describe("resolveConfig", () => {
+  beforeEach(() => {
+    vi.stubEnv("GITHUB_TOKEN", "github-token")
+  })
+
   afterEach(() => {
     vi.unstubAllEnvs()
   })
@@ -75,6 +79,24 @@ describe("resolveConfig", () => {
 
   it("requires at least one webhook outside dry run", () => {
     expect(() => resolveConfig({})).toThrow("Missing notification webhook URL")
+  })
+
+  it("reads the GitHub token from plugin config, then GITHUB_TOKEN, then GH_TOKEN", () => {
+    expect(resolveConfig({ dryRun: true, githubToken: "config-token" }).githubToken).toBe(
+      "config-token",
+    )
+    expect(resolveConfig({ dryRun: true }).githubToken).toBe("github-token")
+
+    vi.stubEnv("GITHUB_TOKEN", "")
+    vi.stubEnv("GH_TOKEN", "gh-token")
+    expect(resolveConfig({ dryRun: true }).githubToken).toBe("gh-token")
+  })
+
+  it("requires a GitHub token", () => {
+    vi.stubEnv("GITHUB_TOKEN", "")
+    vi.stubEnv("GH_TOKEN", "")
+
+    expect(() => resolveConfig({ dryRun: true })).toThrow("Missing GitHub token")
   })
 
   it("rejects empty configured webhook strings", () => {

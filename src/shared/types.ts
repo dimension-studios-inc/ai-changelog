@@ -9,6 +9,7 @@ export type PluginConfig = {
   discordWebhookUrl?: string
   slackWebhookUrl?: string
   gatewayApiKey?: string
+  githubToken?: string
   model?: GatewayModelId
   prompt?: string
   branches?: string[]
@@ -21,6 +22,7 @@ export type ResolvedConfig = {
   discordWebhookUrl?: string
   slackWebhookUrl?: string
   gatewayApiKey?: string
+  githubToken: string
   model: GatewayModelId
   prompt: string
   branches: string[]
@@ -38,7 +40,6 @@ export type ReleaseInput = {
   from: string
   to: string
   version: string
-  releaseNotes: string
   branchName: string
   logger: ReleaseNotesLogger
   config: ResolvedConfig

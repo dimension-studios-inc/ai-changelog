@@ -7,7 +7,10 @@ const TRUNCATION_SUFFIX = "\n\n[...truncated...]"
 
 function clamp(text: string, maxLength: number) {
   if (text.length <= maxLength) return text
-  return `${text.slice(0, maxLength - TRUNCATION_SUFFIX.length)}${TRUNCATION_SUFFIX}`
+  const cut = text.slice(0, maxLength - TRUNCATION_SUFFIX.length)
+  // Cut between lines so no link breaks, unless that drops more than half the text.
+  const lastLine = cut.lastIndexOf("\n")
+  return `${lastLine > cut.length / 2 ? cut.slice(0, lastLine) : cut}${TRUNCATION_SUFFIX}`
 }
 
 function buildFallbackText(announcement: Announcement) {
@@ -18,7 +21,9 @@ function buildFallbackText(announcement: Announcement) {
 }
 
 function formatInlineMarkdown(text: string) {
-  return text.replaceAll(/\*\*([^*]+)\*\*/g, "*$1*")
+  return text
+    .replaceAll(/\*\*([^*]+)\*\*/g, "*$1*")
+    .replaceAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, "<$2|$1>")
 }
 
 function formatSlackMrkdwn(markdown: string) {

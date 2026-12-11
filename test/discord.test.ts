@@ -81,6 +81,28 @@ describe("publishDiscordAnnouncement", () => {
     expect(body.embeds[0].color).toBe(0x808080)
   })
 
+  it("truncates between lines so no link is cut in half", async () => {
+    const fetchImpl = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => {
+      return new Response(null, { status: 204 })
+    })
+    const line = "- Change ([#12](https://github.com/org/repo/pull/12))"
+
+    await publishDiscordAnnouncement({
+      webhookUrl: "https://discord.example/webhook",
+      announcement: { title: "Release", description: Array(100).fill(line).join("\n") },
+      branchName: "main",
+      dryRun: false,
+      logger: console,
+      fetchImpl,
+    })
+
+    const request = fetchImpl.mock.calls[0]?.[1]
+    const body = JSON.parse(request?.body as string)
+    const lines = body.embeds[0].description.split("\n\n[...truncated...]")[0].split("\n")
+
+    expect(lines.every((value: string) => value === line)).toBe(true)
+  })
+
   it("throws provider-specific webhook errors", async () => {
     const fetchImpl = vi.fn(async () => new Response("missing webhook", { status: 404 }))
 

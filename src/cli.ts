@@ -71,6 +71,7 @@ Options:
   --publisher <target>         both, slack, or discord (default: both)
   --dry-run [true|false]       Generate payloads without posting
   --gateway-api-key <key>      Override AI_GATEWAY_API_KEY
+  --github-token <token>       Override GITHUB_TOKEN and GH_TOKEN
   --discord-webhook-url <url>  Override AI_CHANGELOG_DISCORD_WEBHOOK
   --slack-webhook-url <url>    Override AI_CHANGELOG_SLACK_WEBHOOK
   --model <model>              AI Gateway model (default: ${DEFAULT_MODEL})
@@ -121,6 +122,10 @@ export function parseRetryArgs(args: string[]): RetryOptions {
       }
       case "--gateway-api-key":
         parsed.gatewayApiKey = readValue(args, index, arg)
+        index += 1
+        break
+      case "--github-token":
+        parsed.githubToken = readValue(args, index, arg)
         index += 1
         break
       case "--discord-webhook-url":

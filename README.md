@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/%40dimension-studios%2Fai-changelog?style=flat-square)](https://www.npmjs.com/package/@dimension-studios/ai-changelog) [![CI](https://github.com/dimension-studios-inc/ai-changelog/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/dimension-studios-inc/ai-changelog/actions/workflows/check.yml) [![Release](https://github.com/dimension-studios-inc/ai-changelog/actions/workflows/release.yml/badge.svg)](https://github.com/dimension-studios-inc/ai-changelog/actions/workflows/release.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](./LICENSE)
 
-AI-written release announcements for semantic-release. Generate one concise changelog message from the release diff, then publish it to Discord, Slack, or both.
+AI-written release announcements for semantic-release. Generate one concise changelog message from the titles and descriptions of the pull requests merged in the release, then publish it to Discord, Slack, or both. Each line links the pull requests it comes from, and a line that cites none of the release's pull requests is dropped.
 
 ## Contents
 
@@ -22,7 +22,7 @@ npm install --save-dev @dimension-studios/ai-changelog
 
 ## Quick Start
 
-Add the plugin after semantic-release has generated release notes:
+Add the plugin to the semantic-release plugins:
 
 ```js
 export default {
@@ -38,12 +38,15 @@ export default {
 Set the required CI secrets:
 
 ```sh
+GITHUB_TOKEN=...
 AI_GATEWAY_API_KEY=...
 AI_CHANGELOG_DISCORD_WEBHOOK=https://discord.com/api/webhooks/...
 AI_CHANGELOG_SLACK_WEBHOOK=https://hooks.slack.com/services/...
 ```
 
 At least one publisher webhook is required unless `dryRun` is enabled.
+
+The plugin finds the pull requests from the commit subjects of the release (`... (#123)` for a squash merge, `Merge pull request #123` for a merge commit) and reads their title and description from the GitHub API with `GITHUB_TOKEN`, which needs read access to pull requests. Commits without a pull request number are not read.
 
 ## Configuration
 
@@ -71,11 +74,12 @@ export default {
 
 At least one publisher webhook is required unless `dryRun` is enabled.
 
-| Option              | Default                        | Description                 |
-| ------------------- | ------------------------------ | --------------------------- |
-| `discordWebhookUrl` | `AI_CHANGELOG_DISCORD_WEBHOOK` | Discord webhook URL.        |
-| `slackWebhookUrl`   | `AI_CHANGELOG_SLACK_WEBHOOK`   | Slack incoming webhook URL. |
-| `gatewayApiKey`     | `AI_GATEWAY_API_KEY`           | Vercel AI Gateway API key.  |
+| Option              | Default                         | Description                                          |
+| ------------------- | ------------------------------- | ---------------------------------------------------- |
+| `discordWebhookUrl` | `AI_CHANGELOG_DISCORD_WEBHOOK`  | Discord webhook URL.                                 |
+| `slackWebhookUrl`   | `AI_CHANGELOG_SLACK_WEBHOOK`    | Slack incoming webhook URL.                          |
+| `gatewayApiKey`     | `AI_GATEWAY_API_KEY`            | Vercel AI Gateway API key.                           |
+| `githubToken`       | `GITHUB_TOKEN`, then `GH_TOKEN` | GitHub token that reads the release's pull requests. |
 
 ### Optional Options
 
@@ -84,8 +88,8 @@ At least one publisher webhook is required unless `dryRun` is enabled.
 | `model`        | `openai/gpt-5.4-nano`                | AI SDK Gateway model ID.                                               |
 | `prompt`       | built-in release announcement prompt | System prompt used to generate the announcement title and description. |
 | `branches`     | `["main"]`                           | Branches allowed to publish announcements.                             |
-| `includePaths` | all paths                            | Git path prefixes to include.                                          |
-| `excludePaths` | common generated/build files         | Extra git paths to exclude.                                            |
+| `includePaths` | all paths                            | Git path prefixes; a pull request counts only if it changes one.       |
+| `excludePaths` | common generated/build files         | Extra git paths that do not count.                                     |
 | `dryRun`       | `false`                              | Generate and log payloads without posting.                             |
 
 ## Publishers
@@ -182,13 +186,14 @@ npx ai-changelog retry --version 1.0.1 --branch main --dry-run
 The retry command reads the same environment variables as the semantic-release plugin:
 
 ```sh
+GITHUB_TOKEN=...
 AI_GATEWAY_API_KEY=...
 AI_CHANGELOG_DISCORD_WEBHOOK=https://discord.com/api/webhooks/...
 AI_CHANGELOG_SLACK_WEBHOOK=https://hooks.slack.com/services/...
 ```
 
-You can also override those values for a single local run with `--gateway-api-key`, `--discord-webhook-url`, and
-`--slack-webhook-url`.
+You can also override those values for a single local run with `--github-token`, `--gateway-api-key`,
+`--discord-webhook-url`, and `--slack-webhook-url`.
 
 ### GitHub Actions Retry
 
@@ -201,7 +206,7 @@ operators need:
 - `publisher`: `both`, `slack`, or `discord`.
 - `dry_run`: preview payloads without sending webhook requests.
 
-Use the same `AI_GATEWAY_API_KEY`, `AI_CHANGELOG_DISCORD_WEBHOOK`, and `AI_CHANGELOG_SLACK_WEBHOOK` secrets as your
+Use the same `GITHUB_TOKEN`, `AI_GATEWAY_API_KEY`, `AI_CHANGELOG_DISCORD_WEBHOOK`, and `AI_CHANGELOG_SLACK_WEBHOOK` secrets as your
 release workflow so retries use the same model and webhook configuration.
 
 For example:
@@ -235,6 +240,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   retry:
@@ -249,6 +255,7 @@ jobs:
       - run: npm ci
       - name: Retry changelog notification
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
           AI_CHANGELOG_DISCORD_WEBHOOK: ${{ secrets.AI_CHANGELOG_DISCORD_WEBHOOK }}
           AI_CHANGELOG_SLACK_WEBHOOK: ${{ secrets.AI_CHANGELOG_SLACK_WEBHOOK }}
@@ -266,7 +273,7 @@ jobs:
 
 ## CI and Testing
 
-Use `dryRun: true` when validating the plugin in CI. The plugin still collects release context and generates notification payloads, but it does not call any webhooks.
+Use `dryRun: true` when validating the plugin in CI. The plugin still reads the release's pull requests and generates notification payloads, but it does not call any webhooks.
 
 ```js
 export default {

@@ -5,7 +5,10 @@ const TRUNCATION_SUFFIX = "\n\n[...truncated...]"
 
 function clampDescription(description: string) {
   if (description.length <= DISCORD_DESCRIPTION_LIMIT) return description
-  return `${description.slice(0, DISCORD_DESCRIPTION_LIMIT - TRUNCATION_SUFFIX.length)}${TRUNCATION_SUFFIX}`
+  const cut = description.slice(0, DISCORD_DESCRIPTION_LIMIT - TRUNCATION_SUFFIX.length)
+  // Cut between lines so no link breaks, unless that drops more than half the text.
+  const lastLine = cut.lastIndexOf("\n")
+  return `${lastLine > cut.length / 2 ? cut.slice(0, lastLine) : cut}${TRUNCATION_SUFFIX}`
 }
 
 export async function publishDiscordAnnouncement({

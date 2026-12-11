@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const sendReleaseNotesForRange = vi.fn()
 
@@ -7,6 +7,10 @@ vi.mock("../src/release", () => ({
 }))
 
 describe("retry release announcements", () => {
+  beforeEach(() => {
+    vi.stubEnv("GITHUB_TOKEN", "github-token")
+  })
+
   afterEach(() => {
     vi.unstubAllEnvs()
     sendReleaseNotesForRange.mockReset()
@@ -17,7 +21,6 @@ describe("retry release announcements", () => {
     const git = vi.fn(async (args: string[]) => {
       if (args[0] === "rev-list") return "to-sha"
       if (args[0] === "describe") return "v1.0.0-beta.1"
-      if (args[0] === "show") return "chore(release): 1.0.0-beta.2 [skip ci]\n\nrelease notes"
       return ""
     })
 
@@ -31,7 +34,6 @@ describe("retry release announcements", () => {
       version: "1.0.0-beta.2",
       from: "v1.0.0-beta.1",
       to: "to-sha",
-      releaseNotes: "release notes",
     })
     expect(git).toHaveBeenCalledWith(["rev-list", "-n", "1", "v1.0.0-beta.2"])
     expect(git).toHaveBeenCalledWith(["describe", "--tags", "--abbrev=0", "v1.0.0-beta.2^"])
@@ -43,7 +45,6 @@ describe("retry release announcements", () => {
       if (args.join(" ") === "describe --tags --abbrev=0") return "v1.0.0"
       if (args[0] === "rev-list") return "to-sha"
       if (args[0] === "describe") throw new Error("no previous tag")
-      if (args[0] === "show") return "chore(release): 1.0.0 [skip ci]\n\nfirst notes"
       return ""
     })
 
@@ -54,7 +55,6 @@ describe("retry release announcements", () => {
       version: "1.0.0",
       from: "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
       to: "to-sha",
-      releaseNotes: "first notes",
     })
   })
 
@@ -67,7 +67,6 @@ describe("retry release announcements", () => {
     const git = vi.fn(async (args: string[]) => {
       if (args[0] === "rev-list") return "to-sha"
       if (args[0] === "describe") return "v1.0.0"
-      if (args[0] === "show") return "chore(release): 1.1.0 [skip ci]\n\nrelease notes"
       return ""
     })
 
@@ -86,7 +85,6 @@ describe("retry release announcements", () => {
         from: "v1.0.0",
         to: "to-sha",
         version: "1.1.0",
-        releaseNotes: "release notes",
         branchName: "beta",
         config: expect.objectContaining({
           discordWebhookUrl: undefined,
@@ -104,7 +102,6 @@ describe("retry release announcements", () => {
     const git = vi.fn(async (args: string[]) => {
       if (args[0] === "rev-list") return "to-sha"
       if (args[0] === "describe") return "v1.0.0"
-      if (args[0] === "show") return "chore(release): 1.1.0 [skip ci]\n\nrelease notes"
       return ""
     })
 

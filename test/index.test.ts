@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const sendReleaseNotesForRange = vi.fn()
 
@@ -10,6 +10,11 @@ describe("semantic-release plugin", () => {
   beforeEach(() => {
     sendReleaseNotesForRange.mockReset()
     sendReleaseNotesForRange.mockResolvedValue({ sent: true })
+    vi.stubEnv("GITHUB_TOKEN", "github-token")
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it("passes semantic-release context into release sender", async () => {
@@ -24,7 +29,7 @@ describe("semantic-release plugin", () => {
       },
       {
         lastRelease: { gitHead: "from" },
-        nextRelease: { gitHead: "to", version: "1.2.3", notes: "notes" },
+        nextRelease: { gitHead: "to", version: "1.2.3" },
         branch: { name: "main" },
         logger: console,
       },
@@ -34,7 +39,6 @@ describe("semantic-release plugin", () => {
       from: "from",
       to: "to",
       version: "1.2.3",
-      releaseNotes: "notes",
       branchName: "main",
       logger: console,
       config: expect.objectContaining({
@@ -58,7 +62,7 @@ describe("semantic-release plugin", () => {
       },
       {
         lastRelease: {},
-        nextRelease: { gitHead: "to", version: "1.0.0", notes: "notes" },
+        nextRelease: { gitHead: "to", version: "1.0.0" },
         branch: { name: "main" },
         logger: console,
       },

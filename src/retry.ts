@@ -2,11 +2,9 @@ import type { GatewayModelId } from "ai"
 
 import { DEFAULT_MODEL, resolveConfig } from "./config"
 import type { GitRunner } from "./git"
-import { runGit } from "./git"
+import { EMPTY_TREE_GIT_HEAD, runGit } from "./git"
 import { sendReleaseNotesForRange } from "./release"
 import type { PluginConfig, ReleaseNotesLogger, ResolvedConfig } from "./shared/types"
-
-const EMPTY_TREE_GIT_HEAD = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 export type PublisherSelection = "both" | "discord" | "slack"
 
@@ -19,6 +17,7 @@ export type RetryOptions = {
   discordWebhookUrl?: string
   slackWebhookUrl?: string
   gatewayApiKey?: string
+  githubToken?: string
   model?: GatewayModelId
   prompt?: string
   includePaths?: string[]
@@ -30,7 +29,6 @@ type RetryReleaseContext = {
   version: string
   from: string
   to: string
-  releaseNotes: string
 }
 
 function trimLeadingV(value: string) {
@@ -62,10 +60,6 @@ function normalizeList(values: string[] | undefined) {
     .filter(Boolean)
 }
 
-function extractReleaseNotes(commitMessage: string) {
-  return commitMessage.split("\n").slice(1).join("\n").trim()
-}
-
 async function maybeRunGit(git: GitRunner, args: string[]) {
   try {
     return await git(args)
@@ -89,14 +83,12 @@ export async function resolveRetryReleaseContext({
   const from =
     (await maybeRunGit(git, ["describe", "--tags", "--abbrev=0", `${releaseTag}^`])) ??
     EMPTY_TREE_GIT_HEAD
-  const releaseNotes = extractReleaseNotes(await git(["show", "-s", "--format=%B", releaseTag]))
 
   return {
     tag: releaseTag,
     version: releaseVersion,
     from,
     to,
-    releaseNotes,
   }
 }
 
@@ -105,6 +97,7 @@ function buildPluginConfig(options: RetryOptions): PluginConfig {
     discordWebhookUrl: options.discordWebhookUrl,
     slackWebhookUrl: options.slackWebhookUrl,
     gatewayApiKey: options.gatewayApiKey,
+    githubToken: options.githubToken,
     model: options.model,
     prompt: options.prompt,
     branches: [options.branchName],
@@ -148,7 +141,6 @@ export async function retryReleaseAnnouncement({
     from: release.from,
     to: release.to,
     version: release.version,
-    releaseNotes: release.releaseNotes,
     branchName: options.branchName,
     logger,
     config,

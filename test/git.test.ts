@@ -1,11 +1,17 @@
 import { describe, expect, it, vi } from "vitest"
 
-import { collectReleaseContext, isIncludedPath } from "../src/git"
+import {
+  collectReleasePullRequests,
+  EMPTY_TREE_GIT_HEAD,
+  isIncludedPath,
+  pullRequestNumber,
+} from "../src/git"
 import type { ResolvedConfig } from "../src/shared/types"
 
 const config: ResolvedConfig = {
   discordWebhookUrl: "webhook",
   gatewayApiKey: "key",
+  githubToken: "github-token",
   model: "xai/grok-3-beta",
   prompt: "prompt",
   branches: ["main"],
@@ -21,34 +27,47 @@ describe("git helpers", () => {
     expect(isIncludedPath("src/generated/schema.ts", config)).toBe(false)
   })
 
-  it("collects release context with include and exclude args", async () => {
-    const git = vi.fn(async (args: string[]) => {
-      if (args.includes("--stat")) return "stat"
-      if (args.includes("--oneline")) return "abc feat: test"
-      if (args.includes("--name-only")) return "src/index.ts\nsrc/generated/schema.ts\n"
-      return "patch"
-    })
+  it("reads pull request numbers from squash and merge commit subjects", () => {
+    expect(pullRequestNumber("fix(app): show the cancel reason (#10907)")).toBe(10907)
+    expect(pullRequestNumber("Merge pull request #12 from org/branch")).toBe(12)
+    expect(pullRequestNumber("chore(release): 1.2.3 [skip ci]")).toBeUndefined()
+    expect(pullRequestNumber("fix: handle (#12) in the middle")).toBeUndefined()
+  })
 
-    const context = await collectReleaseContext({
-      from: "from",
-      to: "to",
-      config,
-      git,
-    })
+  it("collects the pull requests of a range with their included files", async () => {
+    const git = vi.fn(
+      async (_args: string[]) =>
+        "\u001efeat: new page (#2)\n\nsrc/page.ts\nsrc/generated/schema.ts\n" +
+        "\u001eMerge branch 'main' into main-release\n\nsrc/page.ts\n" +
+        "\u001efix: generated only (#3)\n\nsrc/generated/schema.ts\n" +
+        "\u001efix: first part (#1)\n\nsrc/a.ts\n" +
+        "\u001efix: cherry-pick of the same pull request (#1)\n\nsrc/b.ts\nsrc/a.ts",
+    )
 
-    expect(context).toEqual({
-      diffStat: "stat",
-      commitList: "abc feat: test",
-      changedFiles: ["src/index.ts"],
-      patch: "patch",
-    })
+    const pullRequests = await collectReleasePullRequests({ from: "from", to: "to", config, git })
+
+    expect(pullRequests).toEqual([
+      { number: 2, files: ["src/page.ts"] },
+      { number: 1, files: ["src/a.ts", "src/b.ts"] },
+    ])
     expect(git).toHaveBeenCalledWith([
-      "diff",
+      "log",
       "from..to",
+      "--full-history",
+      "--diff-merges=first-parent",
       "--name-only",
+      "--format=\u001e%s",
       "--",
       "src/",
       ":(exclude)src/generated/",
     ])
+  })
+
+  it("reads the whole history for a first release", async () => {
+    const git = vi.fn(async (_args: string[]) => "")
+
+    await collectReleasePullRequests({ from: EMPTY_TREE_GIT_HEAD, to: "to", config, git })
+
+    expect(git.mock.calls[0]?.[0]?.[1]).toBe("to")
   })
 })

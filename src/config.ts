@@ -26,6 +26,7 @@ const pluginConfigSchema = z.object({
   discordWebhookUrl: nonEmptyStringSchema.optional(),
   slackWebhookUrl: nonEmptyStringSchema.optional(),
   gatewayApiKey: nonEmptyStringSchema.optional(),
+  githubToken: nonEmptyStringSchema.optional(),
   model: gatewayModelSchema.optional(),
   prompt: nonEmptyStringSchema.optional(),
   branches: z.array(z.string()).optional(),
@@ -44,6 +45,7 @@ export function resolveConfig(pluginConfig: unknown): ResolvedConfig {
   const discordWebhookUrl = parsed.discordWebhookUrl ?? readEnv("AI_CHANGELOG_DISCORD_WEBHOOK")
   const slackWebhookUrl = parsed.slackWebhookUrl ?? readEnv("AI_CHANGELOG_SLACK_WEBHOOK")
   const gatewayApiKey = parsed.gatewayApiKey ?? readEnv("AI_GATEWAY_API_KEY")
+  const githubToken = parsed.githubToken ?? readEnv("GITHUB_TOKEN") ?? readEnv("GH_TOKEN")
   const model = parsed.model ?? readEnv("AI_CHANGELOG_MODEL") ?? DEFAULT_MODEL
   const prompt = parsed.prompt ?? DEFAULT_PROMPT
 
@@ -54,10 +56,17 @@ export function resolveConfig(pluginConfig: unknown): ResolvedConfig {
     )
   }
 
+  if (!githubToken) {
+    throw new Error(
+      "Missing GitHub token to read the release's pull requests. Set githubToken, GITHUB_TOKEN, or GH_TOKEN.",
+    )
+  }
+
   return {
     discordWebhookUrl,
     slackWebhookUrl,
     gatewayApiKey,
+    githubToken,
     model,
     prompt,
     branches: parsed.branches ?? ["main"],

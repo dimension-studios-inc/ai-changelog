@@ -1,4 +1,5 @@
 import { resolveConfig } from "./config"
+import { EMPTY_TREE_GIT_HEAD } from "./git"
 import { sendReleaseNotesForRange } from "./release"
 import type { PluginConfig, ReleaseNotesLogger } from "./shared/types"
 
@@ -12,7 +13,6 @@ type SemanticReleaseSuccessContext = {
   nextRelease: {
     gitHead: string
     version: string
-    notes?: string
   }
   lastRelease?: {
     gitHead?: string
@@ -23,8 +23,6 @@ type SemanticReleaseSuccessContext = {
   logger: ReleaseNotesLogger
 }
 
-const EMPTY_TREE_GIT_HEAD = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
-
 export default {
   async success(pluginConfig: PluginConfig, context: SemanticReleaseSuccessContext) {
     const config = resolveConfig(pluginConfig)
@@ -33,7 +31,6 @@ export default {
       from: context.lastRelease?.gitHead ?? EMPTY_TREE_GIT_HEAD,
       to: context.nextRelease.gitHead,
       version: context.nextRelease.version,
-      releaseNotes: context.nextRelease.notes ?? "",
       branchName: context.branch.name,
       logger: context.logger,
       config,
