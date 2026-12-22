@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.10](https://github.com/dimension-studios-inc/ai-changelog/compare/v1.0.9...v1.0.10) (2026-12-22)
+
+
+### Bug fixes
+
+* **deps:** update dependency ai to v7.0.159 ([#153](https://github.com/dimension-studios-inc/ai-changelog/issues/153)) ([f2be333](https://github.com/dimension-studios-inc/ai-changelog/commit/f2be3337ea332b0f921a6ce44f7ee1c18524f07c))
+* **deps:** update dependency ai to v7.0.165 ([#157](https://github.com/dimension-studios-inc/ai-changelog/issues/157)) ([bb4a7fd](https://github.com/dimension-studios-inc/ai-changelog/commit/bb4a7fd42594616bd8b98c77bc015c43ba2a7e2b))
+* **deps:** update dependency ai to v7.0.166 ([#160](https://github.com/dimension-studios-inc/ai-changelog/issues/160)) ([ec23a96](https://github.com/dimension-studios-inc/ai-changelog/commit/ec23a96e651fe6366dedc52d6b854376fa8ff0c0))
+* **deps:** update dependency ai to v7.0.173 ([#164](https://github.com/dimension-studios-inc/ai-changelog/issues/164)) ([b6f7546](https://github.com/dimension-studios-inc/ai-changelog/commit/b6f754652c05793c2a4dd10e59ce5bc99a6db81d))
+* **deps:** update dependency ai to v7.0.179 ([#169](https://github.com/dimension-studios-inc/ai-changelog/issues/169)) ([3c99f9a](https://github.com/dimension-studios-inc/ai-changelog/commit/3c99f9ad61118133601007d1c2e5a37922cd3884))
+* **deps:** update dependency ai to v7.0.185 ([#174](https://github.com/dimension-studios-inc/ai-changelog/issues/174)) ([8e0923f](https://github.com/dimension-studios-inc/ai-changelog/commit/8e0923fcb43d0d23af325e2f4bae0c972829b2c4))
+* **deps:** update dependency ai to v7.1.1 ([#180](https://github.com/dimension-studios-inc/ai-changelog/issues/180)) ([7fc5587](https://github.com/dimension-studios-inc/ai-changelog/commit/7fc55878e610af20229052fbd0805b6d3883cdaf))
+
 ## [1.0.9](https://github.com/dimension-studios-inc/ai-changelog/compare/v1.0.8...v1.0.9) (2026-11-09)
 
 
