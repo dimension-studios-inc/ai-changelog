@@ -64,7 +64,7 @@ jobs:
             echo "latest=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: googleapis/release-please-action@v5.0.2
+      - uses: googleapis/release-please-action@v5.0.3
         id: release
         if: steps.head.outputs.latest == 'true'
         with:
